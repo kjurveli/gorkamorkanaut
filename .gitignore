@@ -1,0 +1,25 @@
+# Arduino
+*.hex
+*.elf
+*.bin
+build/
+.pio/
+.vscode/
+.idea/
+
+# Compiled files
+*.o
+*.d
+*.a
+
+# Backup files
+*.bak
+*.tmp
+*~
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
