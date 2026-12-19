@@ -10,7 +10,6 @@ This project involves converting a Grumblies toy into a Gorkanaut/Morkanaut with
 
 - **Arduino Nano** as the main controller
 - **Servo motor** for Dino head mechanism (limited ~20° movement)
-- **Bi-color LEDs** for eyes
 - **Red/Green LEDs** under the hood for lighting effects
 - **Push buttons** for interaction
 - **Mode selector switch** (Gork / Mork)
