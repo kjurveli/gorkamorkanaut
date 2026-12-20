@@ -1,6 +1,10 @@
+#include <SoftwareSerial.h>
+#include <DFRobotDFPlayerMini.h>
 #include <Servo.h>
 
 Servo headServo;
+SoftwareSerial mySoftwareSerial(12, 11); // RX, TX (DFPlayer TX -> D12, DFPlayer RX -> D11)
+DFRobotDFPlayerMini myDFPlayer;
 
 // ============ PIN DEFINITIONS ============
 const int button1Pin = 2;
@@ -9,11 +13,11 @@ const int gorkPin    = 4;
 const int morkPin    = 5;
 const int servoPin   = 9;
 
-// Bi-color LED pins (individual control for two LEDs)
-const int led1RedPin   = 6;   // LED 1 - Red (Gork)
-const int led1GreenPin = 7;   // LED 1 - Green (Mork)
-const int led2RedPin   = 8;   // LED 2 - Red (Gork)
-const int led2GreenPin = 10;  // LED 2 - Green (Mork)
+// Bi-color LED pins
+const int led1RedPin   = 6;
+const int led1GreenPin = 7;
+const int led2RedPin   = 8;
+const int led2GreenPin = 10;
 
 // ============ SERVO LIMITS ============
 const int servoMin   = 48;
@@ -26,6 +30,8 @@ bool lastButton2State = HIGH;
 
 void setup() {
   Serial.begin(9600);
+  mySoftwareSerial.begin(9600);
+
   headServo.attach(servoPin);
   headServo.write(servoCenter);
 
@@ -34,13 +40,19 @@ void setup() {
   pinMode(gorkPin, INPUT_PULLUP);
   pinMode(morkPin, INPUT_PULLUP);
 
-  // LED pins
   pinMode(led1RedPin, OUTPUT);
   pinMode(led1GreenPin, OUTPUT);
   pinMode(led2RedPin, OUTPUT);
   pinMode(led2GreenPin, OUTPUT);
 
-  Serial.println("=== Test Started ===");
+  // DFPlayer initialization
+  if (!myDFPlayer.begin(mySoftwareSerial)) {
+    Serial.println("DFPlayer Mini not detected!");
+    while (true);
+  }
+  myDFPlayer.volume(20); // Set volume (0-30)
+
+  Serial.println("=== Full System Test Started ===");
 }
 
 void loop() {
@@ -49,16 +61,14 @@ void loop() {
   bool isGork = digitalRead(gorkPin) == LOW;
   bool isMork = digitalRead(morkPin) == LOW;
 
-  // === Bi-color LED control (individual) ===
+  // === Bi-color LED control ===
   if (isGork) {
-    // Gork mode → Red LEDs on, Green off
     digitalWrite(led1RedPin, HIGH);
     digitalWrite(led2RedPin, HIGH);
     digitalWrite(led1GreenPin, LOW);
     digitalWrite(led2GreenPin, LOW);
   } 
   else if (isMork) {
-    // Mork mode → Green LEDs on, Red off
     digitalWrite(led1RedPin, LOW);
     digitalWrite(led2RedPin, LOW);
     digitalWrite(led1GreenPin, HIGH);
