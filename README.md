@@ -46,3 +46,20 @@ This project uses a modern Git workflow:
 ## Contributing
 
 This is primarily a solo project assisted by an AI agent (Hermes). All changes are tracked through GitHub for transparency and learning purposes.
+
+## Required Libraries
+
+This project uses the following Arduino libraries:
+
+| Library                    | Purpose                  | Installation |
+|---------------------------|--------------------------|--------------|
+| **DFRobotDFPlayerMini**   | DFPlayer Mini control    | Install via Arduino Library Manager |
+| **Servo**                 | Servo motor control      | Built into Arduino IDE |
+
+### How to Install
+
+1. Open Arduino IDE
+2. Go to **Sketch → Include Library → Manage Libraries**
+3. Search for `DFRobotDFPlayerMini` and install it
+4. The `Servo` library is included by default
+
