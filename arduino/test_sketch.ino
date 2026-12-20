@@ -3,19 +3,26 @@
 Servo headServo;
 
 // ============ PIN DEFINITIONS ============
-const int button1Pin = 2;   // Push button 1
-const int button2Pin = 3;   // Push button 2
-const int gorkPin    = 4;   // Mode switch - Gork
-const int morkPin    = 5;   // Mode switch - Mork
-const int servoPin   = 9;   // Servo signal
+const int button1Pin = 2;
+const int button2Pin = 3;
+const int gorkPin    = 4;
+const int morkPin    = 5;
+const int servoPin   = 9;
+
+// Bi-color LED pins (individual control for two LEDs)
+const int led1RedPin   = 6;   // LED 1 - Red (Gork)
+const int led1GreenPin = 7;   // LED 1 - Green (Mork)
+const int led2RedPin   = 8;   // LED 2 - Red (Gork)
+const int led2GreenPin = 10;  // LED 2 - Green (Mork)
 
 // ============ SERVO LIMITS ============
-const int servoMin   = 85;
-const int servoMax   = 105;
-const int servoCenter = 95;
+const int servoMin   = 48;
+const int servoMax   = 80;
+const int servoCenter = 60;
 
-// ============ VARIABLES ============
 int currentAngle = servoCenter;
+bool lastButton1State = HIGH;
+bool lastButton2State = HIGH;
 
 void setup() {
   Serial.begin(9600);
@@ -27,39 +34,58 @@ void setup() {
   pinMode(gorkPin, INPUT_PULLUP);
   pinMode(morkPin, INPUT_PULLUP);
 
-  Serial.println("=== Slow Servo Test Started ===");
-  Serial.println("Press buttons to move servo slowly.");
+  // LED pins
+  pinMode(led1RedPin, OUTPUT);
+  pinMode(led1GreenPin, OUTPUT);
+  pinMode(led2RedPin, OUTPUT);
+  pinMode(led2GreenPin, OUTPUT);
+
+  Serial.println("=== Test Started ===");
 }
 
 void loop() {
-  // Read buttons
   bool button1 = digitalRead(button1Pin);
   bool button2 = digitalRead(button2Pin);
-
-  // Read mode switch
   bool isGork = digitalRead(gorkPin) == LOW;
   bool isMork = digitalRead(morkPin) == LOW;
 
-  if (isGork) Serial.println("Mode: GORK");
-  if (isMork) Serial.println("Mode: MORK");
+  // === Bi-color LED control (individual) ===
+  if (isGork) {
+    // Gork mode → Red LEDs on, Green off
+    digitalWrite(led1RedPin, HIGH);
+    digitalWrite(led2RedPin, HIGH);
+    digitalWrite(led1GreenPin, LOW);
+    digitalWrite(led2GreenPin, LOW);
+  } 
+  else if (isMork) {
+    // Mork mode → Green LEDs on, Red off
+    digitalWrite(led1RedPin, LOW);
+    digitalWrite(led2RedPin, LOW);
+    digitalWrite(led1GreenPin, HIGH);
+    digitalWrite(led2GreenPin, HIGH);
+  }
 
-  // Button 1 → Move slowly toward servoMin
-  if (button1 == LOW) {
+  // === Button + Servo logic ===
+  if (button1 == LOW && lastButton1State == HIGH) {
     if (currentAngle > servoMin) {
       currentAngle--;
       headServo.write(currentAngle);
-      delay(80);
+      Serial.print("Button 1 - Angle: ");
+      Serial.println(currentAngle);
     }
   }
 
-  // Button 2 → Move slowly toward servoMax
-  if (button2 == LOW) {
+  if (button2 == LOW && lastButton2State == HIGH) {
     if (currentAngle < servoMax) {
       currentAngle++;
       headServo.write(currentAngle);
-      delay(80);
+      Serial.print("Button 2 - Angle: ");
+      Serial.println(currentAngle);
     }
   }
+
+  lastButton1State = button1;
+  lastButton2State = button2;
 
   delay(20);
 }
