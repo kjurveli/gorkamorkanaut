@@ -3,14 +3,14 @@
 #include <Servo.h>
 
 Servo headServo;
-SoftwareSerial mySoftwareSerial(12, 11); // RX, TX (DFPlayer TX -> D12, DFPlayer RX -> D11)
+SoftwareSerial mySoftwareSerial(12, 11); // DFPlayer TX -> D12, DFPlayer RX -> D11
 DFRobotDFPlayerMini myDFPlayer;
 
 // ============ PIN DEFINITIONS ============
-const int button1Pin = 2;
-const int button2Pin = 3;
-const int gorkPin    = 4;
-const int morkPin    = 5;
+const int button1Pin = 2;   // Next track
+const int button2Pin = 3;   // Previous track
+const int gorkPin    = 4;   // Playlist active
+const int morkPin    = 5;   // Playlist paused
 const int servoPin   = 9;
 
 // Bi-color LED pins
@@ -23,6 +23,12 @@ const int led2GreenPin = 10;
 const int servoMin   = 48;
 const int servoMax   = 80;
 const int servoCenter = 60;
+
+// ============ PLAYLIST SETTINGS ============
+const int totalTracks = 5;
+int currentTrack = 1;
+bool isPlaying = false;
+bool playlistActive = false;
 
 int currentAngle = servoCenter;
 bool lastButton1State = HIGH;
@@ -45,14 +51,15 @@ void setup() {
   pinMode(led2RedPin, OUTPUT);
   pinMode(led2GreenPin, OUTPUT);
 
-  // DFPlayer initialization
+  // DFPlayer setup
   if (!myDFPlayer.begin(mySoftwareSerial)) {
     Serial.println("DFPlayer Mini not detected!");
     while (true);
   }
-  myDFPlayer.volume(20); // Set volume (0-30)
+  myDFPlayer.volume(22);
 
-  Serial.println("=== Full System Test Started ===");
+  Serial.println("=== Playlist Mode Ready ===");
+  Serial.println("Gork = Play, Mork = Pause, Button1 = Next, Button2 = Prev");
 }
 
 void loop() {
@@ -61,41 +68,57 @@ void loop() {
   bool isGork = digitalRead(gorkPin) == LOW;
   bool isMork = digitalRead(morkPin) == LOW;
 
-  // === Bi-color LED control ===
+  // === LED Control ===
   if (isGork) {
     digitalWrite(led1RedPin, HIGH);
     digitalWrite(led2RedPin, HIGH);
     digitalWrite(led1GreenPin, LOW);
     digitalWrite(led2GreenPin, LOW);
+    playlistActive = true;
   } 
   else if (isMork) {
     digitalWrite(led1RedPin, LOW);
     digitalWrite(led2RedPin, LOW);
     digitalWrite(led1GreenPin, HIGH);
     digitalWrite(led2GreenPin, HIGH);
+    playlistActive = false;
+    if (isPlaying) {
+      myDFPlayer.pause();
+      isPlaying = false;
+    }
   }
 
-  // === Button + Servo logic ===
+  // === Playlist Logic ===
+  if (playlistActive && !isPlaying) {
+    myDFPlayer.play(currentTrack);
+    isPlaying = true;
+    Serial.print("Playing track: ");
+    Serial.println(currentTrack);
+  }
+
+  // === Button Controls ===
   if (button1 == LOW && lastButton1State == HIGH) {
-    if (currentAngle > servoMin) {
-      currentAngle--;
-      headServo.write(currentAngle);
-      Serial.print("Button 1 - Angle: ");
-      Serial.println(currentAngle);
-    }
+    // Next track
+    currentTrack++;
+    if (currentTrack > totalTracks) currentTrack = 1;
+    myDFPlayer.play(currentTrack);
+    isPlaying = true;
+    Serial.print("Next -> Track: ");
+    Serial.println(currentTrack);
   }
 
   if (button2 == LOW && lastButton2State == HIGH) {
-    if (currentAngle < servoMax) {
-      currentAngle++;
-      headServo.write(currentAngle);
-      Serial.print("Button 2 - Angle: ");
-      Serial.println(currentAngle);
-    }
+    // Previous track
+    currentTrack--;
+    if (currentTrack < 1) currentTrack = totalTracks;
+    myDFPlayer.play(currentTrack);
+    isPlaying = true;
+    Serial.print("Previous -> Track: ");
+    Serial.println(currentTrack);
   }
 
   lastButton1State = button1;
   lastButton2State = button2;
 
-  delay(20);
+  delay(30);
 }
