@@ -24,6 +24,12 @@ const int servoMin   = 48;
 const int servoMax   = 80;
 const int servoCenter = 60;
 
+// ============ SERVO SWEEP ============
+int currentAngle = servoCenter;
+int servoDirection = 1;
+unsigned long lastServoMove = 0;
+int servoSpeed = 0;   // 0 = stopped, 1 = slow, 2 = fast
+
 // ============ PLAYLIST SETTINGS ============
 const int totalTracks = 5;
 int currentTrack = 1;
@@ -31,7 +37,6 @@ bool isPlaying = false;
 bool playlistActive = false;
 bool dfplayerAvailable = false;
 
-int currentAngle = servoCenter;
 bool lastButton1State = HIGH;
 bool lastButton2State = HIGH;
 
