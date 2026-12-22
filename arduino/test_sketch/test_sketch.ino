@@ -29,6 +29,7 @@ const int totalTracks = 5;
 int currentTrack = 1;
 bool isPlaying = false;
 bool playlistActive = false;
+bool dfplayerAvailable = false;
 
 int currentAngle = servoCenter;
 bool lastButton1State = HIGH;
@@ -51,15 +52,18 @@ void setup() {
   pinMode(led2RedPin, OUTPUT);
   pinMode(led2GreenPin, OUTPUT);
 
-  // DFPlayer setup
-  if (!myDFPlayer.begin(mySoftwareSerial)) {
-    Serial.println("DFPlayer Mini not detected!");
-    while (true);
+  // DFPlayer setup - NON-BLOCKING
+  Serial.print("Initializing DFPlayer... ");
+  if (!myDFPlayer.begin(mySoftwareSerial, true, true)) {
+    Serial.println("FAILED (continuing without sound)");
+    dfplayerAvailable = false;
+  } else {
+    myDFPlayer.volume(22);
+    dfplayerAvailable = true;
+    Serial.println("OK");
   }
-  myDFPlayer.volume(22);
 
-  Serial.println("=== Playlist Mode Ready ===");
-  Serial.println("Gork = Play, Mork = Pause, Button1 = Next, Button2 = Prev");
+  Serial.println("=== System Ready ===");
 }
 
 void loop() {
@@ -82,39 +86,39 @@ void loop() {
     digitalWrite(led1GreenPin, HIGH);
     digitalWrite(led2GreenPin, HIGH);
     playlistActive = false;
-    if (isPlaying) {
+    if (isPlaying && dfplayerAvailable) {
       myDFPlayer.pause();
       isPlaying = false;
     }
   }
 
-  // === Playlist Logic ===
-  if (playlistActive && !isPlaying) {
+  // === Playlist Logic (only if DFPlayer is available) ===
+  if (dfplayerAvailable && playlistActive && !isPlaying) {
     myDFPlayer.play(currentTrack);
     isPlaying = true;
     Serial.print("Playing track: ");
     Serial.println(currentTrack);
   }
 
-  // === Button Controls ===
-  if (button1 == LOW && lastButton1State == HIGH) {
-    // Next track
-    currentTrack++;
-    if (currentTrack > totalTracks) currentTrack = 1;
-    myDFPlayer.play(currentTrack);
-    isPlaying = true;
-    Serial.print("Next -> Track: ");
-    Serial.println(currentTrack);
-  }
+  // === Button Controls (only if DFPlayer is available) ===
+  if (dfplayerAvailable) {
+    if (button1 == LOW && lastButton1State == HIGH) {
+      currentTrack++;
+      if (currentTrack > totalTracks) currentTrack = 1;
+      myDFPlayer.play(currentTrack);
+      isPlaying = true;
+      Serial.print("Next -> Track: ");
+      Serial.println(currentTrack);
+    }
 
-  if (button2 == LOW && lastButton2State == HIGH) {
-    // Previous track
-    currentTrack--;
-    if (currentTrack < 1) currentTrack = totalTracks;
-    myDFPlayer.play(currentTrack);
-    isPlaying = true;
-    Serial.print("Previous -> Track: ");
-    Serial.println(currentTrack);
+    if (button2 == LOW && lastButton2State == HIGH) {
+      currentTrack--;
+      if (currentTrack < 1) currentTrack = totalTracks;
+      myDFPlayer.play(currentTrack);
+      isPlaying = true;
+      Serial.print("Previous -> Track: ");
+      Serial.println(currentTrack);
+    }
   }
 
   lastButton1State = button1;
