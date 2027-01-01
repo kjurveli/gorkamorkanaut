@@ -3,8 +3,8 @@
 Servo headServo;
 
 // ============ PIN DEFINITIONS ============
-const int button1Pin = 2;   // Slow sweep
-const int button2Pin = 3;   // Fast sweep
+const int button1Pin = 2;   // Slow sweep + slow LED flash
+const int button2Pin = 3;   // Fast sweep + fast LED flash
 const int gorkPin    = 4;   // Gork mode
 const int morkPin    = 5;   // Mork mode
 const int servoPin   = 9;
@@ -20,14 +20,16 @@ const int servoMin   = 48;
 const int servoMax   = 80;
 const int servoCenter = 60;
 
-// ============ SERVO SWEEP ============
+// ============ TIMING ============
+unsigned long lastServoMove = 0;
+unsigned long lastLedToggle = 0;
+
 int currentAngle = servoCenter;
 int servoDirection = 1;
-unsigned long lastServoMove = 0;
-int servoSpeed = 0;   // 0 = stopped, 1 = slow, 2 = fast
+int servoSpeed = 0;           // 0 = stopped, 1 = slow, 2 = fast
 
-bool lastButton1State = HIGH;
-bool lastButton2State = HIGH;
+bool ledState = false;
+int ledSpeed = 0;             // 0 = off, 1 = slow, 2 = fast
 
 void setup() {
   Serial.begin(9600);
@@ -45,7 +47,7 @@ void setup() {
   pinMode(led2RedPin, OUTPUT);
   pinMode(led2GreenPin, OUTPUT);
 
-  Serial.println("=== System Ready (No DFPlayer) ===");
+  Serial.println("=== System Ready ===");
 }
 
 void loop() {
@@ -54,7 +56,7 @@ void loop() {
   bool isGork = digitalRead(gorkPin) == LOW;
   bool isMork = digitalRead(morkPin) == LOW;
 
-  // === LED Control ===
+  // === Mode-based LED baseline ===
   if (isGork) {
     digitalWrite(led1RedPin, HIGH);
     digitalWrite(led2RedPin, HIGH);
@@ -68,8 +70,49 @@ void loop() {
     digitalWrite(led2GreenPin, HIGH);
   }
 
-  lastButton1State = button1;
-  lastButton2State = button2;
+  // === Button Effects ===
+  if (button1 == LOW) {
+    servoSpeed = 1;     // Slow menacing
+    ledSpeed = 1;       // Slow flash
+  } else if (button2 == LOW) {
+    servoSpeed = 2;     // Fast frantic
+    ledSpeed = 2;       // Fast flash
+  } else {
+    servoSpeed = 0;
+    ledSpeed = 0;
+  }
 
-  delay(20);
+  // === Servo Sweep ===
+  if (servoSpeed > 0 && millis() - lastServoMove > (servoSpeed == 1 ? 80 : 20)) {
+    currentAngle += servoDirection;
+
+    if (currentAngle >= servoMax) {
+      currentAngle = servoMax;
+      servoDirection = -1;
+    }
+    if (currentAngle <= servoMin) {
+      currentAngle = servoMin;
+      servoDirection = 1;
+    }
+
+    headServo.write(currentAngle);
+    lastServoMove = millis();
+  }
+
+  // === LED Flashing ===
+  if (ledSpeed > 0 && millis() - lastLedToggle > (ledSpeed == 1 ? 400 : 80)) {
+    ledState = !ledState;
+
+    if (isGork) {
+      digitalWrite(led1RedPin, ledState);
+      digitalWrite(led2RedPin, ledState);
+    } else if (isMork) {
+      digitalWrite(led1GreenPin, ledState);
+      digitalWrite(led2GreenPin, ledState);
+    }
+
+    lastLedToggle = millis();
+  }
+
+  delay(10);
 }
