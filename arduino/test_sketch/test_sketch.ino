@@ -31,7 +31,6 @@ bool lastButton2State = HIGH;
 
 void setup() {
   Serial.begin(9600);
-  mySoftwareSerial.begin(9600);
 
   headServo.attach(servoPin);
   headServo.write(servoCenter);
